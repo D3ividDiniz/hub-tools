@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MegaHub Workstation Pro</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+    <script>
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.worker.min.js';
+
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'Arial', 'sans-serif'],
+                        mono: ['"Courier New"', 'Courier', 'monospace'], 
+                    },
+                    colors: { dark: '#0f172a' },
+                    animation: {
+                        'slide-in': 'slideInRight 0.3s cubic-bezier(0.16, 1, 0.3, 1)',
+                        'fade-in': 'fadeIn 0.2s ease-out',
+                    },
+                    keyframes: {
+                        slideInRight: {
+                            '0%': { opacity: '0', transform: 'translateX(20px)' },
+                            '100%': { opacity: '1', transform: 'translateX(0)' },
+                        },
+                        fadeIn: {
+                            '0%': { opacity: '0', transform: 'translateY(5px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        body { font-family: 'Inter', sans-serif; overflow: hidden; }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+        .dark ::-webkit-scrollbar-thumb { background: #334155; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        /* Inputs */
+        input, textarea, select {
+            border: 1px solid #cbd5e1; border-radius: 4px; background: #fff; padding: 4px 8px; font-size: 13px;
+        }
+        .dark input, .dark textarea, .dark select {
+            border: 1px solid #334155; background: #1e293b; color: #e2e8f0;
+        }
+
+        details > summary { list-style: none; }
+        details > summary::-webkit-details-marker { display: none; }
+        
+        /* Tab Styles */
+        .tab-item { user-select: none; position: relative; }
+        .tab-item.active { background-color: white; border-bottom-color: white; color: #2563EB; }
+        .dark .tab-item.active { background-color: #0f172a; border-bottom-color: #0f172a; color: #60a5fa; }
+        .tab-close:hover { background-color: rgba(239, 68, 68, 0.2); color: #ef4444; }
+
+        /* View Management Classes */
+        .view-section { display: none; height: 100%; }
+        .view-section.active-view { display: block; }
+    </style>
+</head>
+<body class="bg-white dark:bg-[#0f172a] text-slate-800 dark:text-slate-200 h-screen text-sm leading-relaxed font-sans transition-colors duration-200">
+
+    <div id="app" class="flex flex-col md:flex-row h-screen overflow-hidden">
+        
+        <aside class="w-full md:w-56 border-r border-gray-200 dark:border-gray-800 flex flex-col p-4 bg-gray-50 dark:bg-[#111827] h-full flex-shrink-0 z-20">
+            <div class="flex-none mb-4">
+                <h1 class="text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1">Index of /MegaHub</h1>
+                <div class="text-[10px] text-gray-400">Time: <span id="clock">--:--</span></div>
+            </div>
+
+            <div class="flex-1 flex flex-col overflow-y-auto min-h-0 pr-1">
+                <span class="block font-semibold mb-3 text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400 border-b border-gray-200 dark:border-gray-700 pb-1 shrink-0">Explorer</span>
+                <nav id="category-list" class="space-y-1"></nav>
+            </div>
+
+            <div class="flex-none mt-auto pt-4 border-t border-gray-200 dark:border-gray-800">
+                <button id="theme-toggle" class="text-xs hover:bg-gray-200 dark:hover:bg-gray-800 py-2 px-2 rounded w-full text-left flex items-center gap-2 transition-colors">
+                    <i class="fa-solid fa-circle-half-stroke"></i> Toggle Theme
+                </button>
+            </div>
+        </aside>
+
+        <main class="flex-1 flex flex-col h-full relative min-w-0 overflow-hidden bg-white dark:bg-[#0f172a]">
+            
+            <header class="flex-none h-12 border-b border-gray-200 dark:border-gray-800 flex items-center px-4 gap-3 bg-white dark:bg-[#0f172a] z-10">
+                <span class="text-gray-400 font-mono text-xs hidden md:inline">root@hub:~#</span>
+                <input type="text" id="global-search" placeholder="Search functionality (Ctrl+K)..." 
+                       class="bg-transparent border-none outline-none flex-1 focus:ring-0 text-sm text-slate-800 dark:text-slate-200 placeholder-gray-400">
+                <div class="text-xs text-gray-400" id="ram-usage">RAM: --</div>
+            </header>
+
+            <div id="tab-bar-container" class="flex-none bg-gray-100 dark:bg-[#0b1120] border-b border-gray-200 dark:border-gray-800 flex items-end px-2 pt-2 gap-1 overflow-x-auto">
+                </div>
+
+            <div id="content-area" class="flex-1 overflow-y-auto p-0 scroll-smooth bg-white dark:bg-[#0f172a] relative">
+                </div>
+
+            <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none text-xs"></div>
+        </main>
+    </div>
+
+    <script>
+        // --- SYSTEM CORE ---
+        setInterval(() => {
+            const now = new Date();
+            document.getElementById('clock').innerText = now.toLocaleTimeString();
+            if(Math.random() > 0.7) document.getElementById('ram-usage').innerText = `RAM: ${Math.floor(20 + Math.random() * 30)}MB`;
+        }, 1000);
+
+        const App = {
+            state: {
+                tabs: [], 
+                activeTabId: 'home', 
+                activeCategory: 'all', 
+                searchQuery: '',
+                inputCache: {} // Salva textos para F5
+            },
+            tools: {}, categories: [], groupedCategories: {}, 
+            
+            curatedLists: {
+                top6: ['pdf-merge' , 'hp12c-calc','json-formatter', 'word-counter', 'pass-gen', 'color-picker'],
+                top20: ['pdf-split', 'pdf-to-jpg', 'base64', 'unix-time', 'case-converter', 'lorem-ipsum', 'stopwatch', 'file-size', 'temp-conv', 'percent-calc', 'bmi-calc', 'loan-calc', 'aspect-ratio', 'date-add', 'screen-res', 'speed-conv', 'slugify', 'connection', 'qr-gen', 'text-shadow']
+            },
+
+            init: () => {
+                if (typeof App.registerTools === 'function') App.registerTools();
+                App.utils.processCategories();
+                App.tabs.loadState();
+                
+                App.ui.renderSidebar();
+                App.tabs.renderBar();
+                App.ui.renderMainView(); // Initialize Views
+                
+                App.listeners.setupGlobal();
+                App.ui.loadTheme();
+            },
+
+            register: (id, config) => { App.tools[id] = config; },
+
+            // --- TAB & PERSISTENCE LOGIC ---
+            tabs: {
+                limit: 10,
+
+                open: (toolId) => {
+                    const tool = App.tools[toolId];
+                    if (!tool) return App.ui.toast("Tool missing", "error");
+
+                    // 1. Check duplicates
+                    const existing = App.state.tabs.find(t => t.toolId === toolId);
+                    if (existing) {
+                        App.tabs.activate(existing.id);
+                        return;
+                    }
+
+                    // 2. Limit check
+                    if (App.state.tabs.length >= App.tabs.limit) {
+                        if (confirm(`Maximum windows reached. Close oldest?`)) {
+                            App.tabs.close(App.state.tabs[0].id);
+                        } else {
+                            return;
+                        }
+                    }
+
+                    // 3. Create Tab
+                    const newTab = { id: 'tab_' + toolId, toolId: toolId, title: tool.name };
+                    App.state.tabs.push(newTab);
+                    App.tabs.activate(newTab.id);
+                },
+
+                close: (tabId, event) => {
+                    if(event) event.stopPropagation();
+
+                    // 1. Remove DOM Element (Free memory)
+                    const viewEl = document.getElementById(`view-${tabId}`);
+                    if(viewEl) viewEl.remove();
+
+                    // 2. Update State
+                    const index = App.state.tabs.findIndex(t => t.id === tabId);
+                    if (index === -1) return;
+                    
+                    const wasActive = App.state.activeTabId === tabId;
+                    App.state.tabs.splice(index, 1);
+                    delete App.state.inputCache[tabId]; // Clean cache
+
+                    // 3. Switch Tab if needed
+                    if (wasActive) {
+                        const newIndex = index > 0 ? index - 1 : 0;
+                        App.state.activeTabId = App.state.tabs.length > 0 ? App.state.tabs[newIndex].id : 'home';
+                    }
+
+                    App.tabs.saveState();
+                    App.tabs.renderBar();
+                    App.ui.renderMainView();
+                },
+
+                activate: (tabId) => {
+                    App.state.activeTabId = tabId;
+                    App.tabs.saveState();
+                    App.tabs.renderBar();
+                    App.ui.renderMainView();
+                },
+
+                goHome: () => {
+                    App.state.activeTabId = 'home';
+                    App.tabs.saveState();
+                    App.tabs.renderBar();
+                    App.ui.renderMainView();
+                },
+
+                saveState: () => {
+                    localStorage.setItem('hub_state_v3', JSON.stringify({
+                        tabs: App.state.tabs,
+                        activeTabId: App.state.activeTabId,
+                        inputCache: App.state.inputCache
+                    }));
+                },
+
+                loadState: () => {
+                    try {
+                        const data = JSON.parse(localStorage.getItem('hub_state_v3'));
+                        if (data) {
+                            App.state.tabs = Array.isArray(data.tabs) ? data.tabs.filter(t => App.tools[t.toolId]) : [];
+                            App.state.activeTabId = data.activeTabId || 'home';
+                            App.state.inputCache = data.inputCache || {};
+                        }
+                    } catch (e) { localStorage.removeItem('hub_state_v3'); }
+                },
+
+                renderBar: () => {
+                    const container = document.getElementById('tab-bar-container');
+                    const isHome = App.state.activeTabId === 'home';
+                    
+                    let html = `<div onclick="App.tabs.goHome()" class="tab-item cursor-pointer px-4 py-2 text-xs font-bold rounded-t-md border-t border-l border-r border-transparent flex items-center gap-2 transition-colors mb-[-1px] z-10 ${isHome ? 'active border-gray-200 dark:border-gray-700' : 'text-gray-500 hover:bg-gray-200 dark:hover:bg-gray-800'}"><i class="fa-solid fa-house"></i> HOME</div>`;
+
+                    App.state.tabs.forEach(tab => {
+                        const isActive = App.state.activeTabId === tab.id;
+                        html += `<div onclick="App.tabs.activate('${tab.id}')" class="tab-item group cursor-pointer pl-3 pr-2 py-2 text-xs font-medium rounded-t-md border-t border-l border-r border-transparent flex items-center gap-2 transition-colors mb-[-1px] max-w-[150px] z-10 ${isActive ? 'active border-gray-200 dark:border-gray-700' : 'text-gray-500 hover:bg-gray-200 dark:hover:bg-gray-800'}">
+                                    <span class="truncate flex-1">${tab.title}</span>
+                                    <span onclick="App.tabs.close('${tab.id}', event)" class="tab-close w-4 h-4 flex items-center justify-center rounded-full opacity-0 group-hover:opacity-100 transition-opacity text-gray-400"><i class="fa-solid fa-xmark text-[10px]"></i></span>
+                                 </div>`;
+                    });
+
+                    if(App.state.tabs.length > 0) html += `<div class="ml-auto text-[10px] text-gray-400 self-center px-2 font-mono hidden md:block">${App.state.tabs.length}/${App.tabs.limit} active</div>`;
+                    container.innerHTML = html;
+                }
+            },
+
+            ui: {
+                toggleTheme: () => {
+                    const isDark = document.documentElement.classList.toggle('dark');
+                    localStorage.setItem('theme', isDark ? 'dark' : 'light');
+                    App.tabs.renderBar();
+                },
+                loadTheme: () => { if (localStorage.getItem('theme') === 'light') document.documentElement.classList.remove('dark'); },
+
+                // --- CORE RENDER LOGIC (PRESERVES DOM) ---
+                renderMainView: () => {
+                    const container = document.getElementById('content-area');
+                    
+                    // 1. Hide ALL views first
+                    Array.from(container.children).forEach(el => {
+                        el.classList.remove('active-view');
+                        el.style.display = 'none'; // Ensure hidden
+                    });
+
+                    // 2. Identify Target ID
+                    let targetId = App.state.activeTabId === 'home' ? 'view-home' : `view-${App.state.activeTabId}`;
+                    
+                    // 3. Check if exists
+                    let targetEl = document.getElementById(targetId);
+
+                    // 4. If NOT exists, create it
+                    if (!targetEl) {
+                        targetEl = document.createElement('div');
+                        targetEl.id = targetId;
+                        targetEl.className = 'view-section animate-slide-in h-full'; 
+                        
+                        if (App.state.activeTabId === 'home') {
+                            // Render Dashboard
+                            App.ui.renderDashboardContent(targetEl);
+                        } else {
+                            // Render Tool
+                            const tab = App.state.tabs.find(t => t.id === App.state.activeTabId);
+                            if(!tab) { App.tabs.goHome(); return; } // Fallback
+                            const tool = App.tools[tab.toolId];
+                            
+                            targetEl.innerHTML = `
+                                <div class="max-w-5xl mx-auto p-6 pb-20">
+                                    <div class="mb-6 pb-4 border-b border-gray-200 dark:border-gray-800 flex justify-between items-start">
+                                        <div>
+                                            <h1 class="text-2xl font-bold text-slate-800 dark:text-slate-100">${tool.name}</h1>
+                                            <span class="text-xs text-gray-500 font-mono">${tool.id}.exe</span>
+                                        </div>
+                                        <button onclick="App.tabs.close('${tab.id}')" class="text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 px-3 py-1 rounded text-xs border border-transparent hover:border-red-200">
+                                            <i class="fa-solid fa-power-off"></i> Close
+                                        </button>
+                                    </div>
+                                    <div class="p-6 rounded-lg border border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-[#151f32] shadow-sm min-h-[300px]">
+                                        ${tool.render()}
+                                    </div>
+                                </div>`;
+                            
+                            if(tool.init) setTimeout(tool.init, 50);
+
+                            // Restore Text Inputs from Cache
+                            if(App.state.inputCache[tab.id]) {
+                                setTimeout(() => {
+                                    const cached = App.state.inputCache[tab.id];
+                                    targetEl.querySelectorAll('input, textarea, select').forEach(el => {
+                                        if(el.type !== 'file' && cached[el.id]) el.value = cached[el.id];
+                                    });
+                                }, 100);
+                            }
+
+                            // Auto-Save Listeners
+                            targetEl.addEventListener('input', (e) => {
+                                if(e.target.id && e.target.type !== 'file') {
+                                    if(!App.state.inputCache[tab.id]) App.state.inputCache[tab.id] = {};
+                                    App.state.inputCache[tab.id][e.target.id] = e.target.value;
+                                    App.tabs.saveState();
+                                }
+                            });
+                        }
+                        container.appendChild(targetEl);
+                    }
+
+                    // 5. Special Case: Update Dashboard if search changed
+                    if(App.state.activeTabId === 'home' && (App.state.searchQuery || App.state.activeCategory)) {
+                        App.ui.renderDashboardContent(targetEl);
+                    }
+
+                    // 6. SHOW Target
+                    targetEl.style.display = 'block';
+                    // Trigger reflow for animation
+                    targetEl.classList.remove('animate-slide-in');
+                    void targetEl.offsetWidth; 
+                    targetEl.classList.add('animate-slide-in');
+                },
+
+                renderDashboardContent: (container) => {
+                    // Logic to fill dashboard innerHTML (Same as before)
+                    const isSearch = !!App.state.searchQuery;
+                    let html = `<div class="p-6">`; 
+
+                    if (!isSearch && App.state.activeCategory === 'all') {
+                        html += `<div class="mb-8">
+                                    <h3 class="text-xs font-bold uppercase tracking-widest text-gray-400 mb-4 flex items-center gap-2"><i class="fa-solid fa-star text-yellow-500"></i> Quick Access</h3>
+                                    <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+                                        ${App.curatedLists.top6.map(id => {
+                                            const tool = App.tools[id]; if(!tool) return '';
+                                            return `<div onclick="App.tabs.open('${tool.id}')" class="bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700 hover:border-blue-400 dark:hover:border-blue-500 p-3 rounded-md cursor-pointer transition-all hover:shadow-md group flex flex-col justify-center items-center text-center h-24">
+                                                        <i class="fa-solid fa-terminal text-2xl mb-2 text-gray-400 group-hover:text-blue-500 transition-colors"></i>
+                                                        <div class="font-bold text-xs truncate w-full px-1">${tool.name}</div>
+                                                    </div>`;
+                                        }).join('')}
+                                    </div>
+                                </div>
+                                <div class="mb-8">
+                                    <h3 class="text-xs font-bold uppercase tracking-widest text-gray-400 mb-2 border-b border-gray-200 dark:border-gray-800 pb-2"><i class="fa-solid fa-fire text-orange-500 mr-1"></i> Most Useful</h3>
+                                    <ul>${App.curatedLists.top20.map(id => App.ui.generateListRow(App.tools[id])).join('')}</ul>
+                                </div>`;
+                    }
+
+                    const filteredTools = Object.values(App.tools).filter(tool => {
+                        return tool.name.toLowerCase().includes(App.state.searchQuery.toLowerCase()) && 
+                               (App.state.activeCategory === 'all' || tool.category === App.state.activeCategory);
+                    }).sort((a, b) => a.name.localeCompare(b.name));
+
+                    html += `<div class="font-semibold text-gray-500 text-xs uppercase tracking-wider flex justify-between mb-2 pb-2 border-b border-gray-200 dark:border-gray-800 sticky top-0 bg-white dark:bg-[#0f172a] z-0 px-1">
+                                <span class="w-48">Name</span><span class="w-24">Type</span><span class="w-20">Status</span><span class="flex-1 text-right">Info</span>
+                             </div>
+                             <ul class="text-sm pb-10">
+                                ${filteredTools.length ? filteredTools.map(tool => App.ui.generateListRow(tool)).join('') : '<li class="py-4 text-gray-500 italic text-center">Empty.</li>'}
+                             </ul></div>`;
+                    
+                    container.innerHTML = html;
+                },
+
+                renderSidebar: () => {
+                    const nav = document.getElementById('category-list');
+                    let html = `<button onclick="App.actions.filterCategory('all')" class="w-full text-left px-3 py-2 rounded-r-md truncate whitespace-nowrap transition-all mb-4 ${App.state.activeCategory === 'all' ? 'bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 font-semibold border-l-2 border-blue-500' : 'text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800'}"><span class="mr-2 opacity-80">📁</span>Parent Directory</button>`;
+
+                    const folders = { "Dev & Web": ['dev', 'web', 'css', 'network', 'sys'], "Produtividade": ['pdf', 'text', 'time', 'security', 'color'], "Math": ['math', 'finance', 'converter'] };
+                    const foldersOrder = ["Dev & Web", "Produtividade", "Math", "Outros"];
+
+                    foldersOrder.forEach(fName => {
+                        const cats = App.groupedCategories[fName];
+                        if (!cats || !cats.length) return;
+                        const active = cats.some(c => c.id === App.state.activeCategory);
+                        
+                        html += `<details ${active ? 'open' : ''} class="group mb-2">
+                                    <summary class="cursor-pointer px-3 py-2 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-md font-medium select-none flex items-center text-xs uppercase tracking-wide opacity-80"><span class="mr-2 text-base">📁</span> ${fName}</summary>
+                                    <div class="mt-1 space-y-0.5 border-l border-gray-200 dark:border-gray-800 ml-4 mb-2">
+                                        ${cats.map(c => `<button onclick="App.actions.filterCategory('${c.id}')" class="w-full text-left pl-8 pr-2 py-1.5 rounded-md text-xs truncate transition-all flex items-center ${App.state.activeCategory === c.id ? 'text-blue-600 dark:text-blue-400 font-semibold bg-gray-100 dark:bg-gray-800' : 'text-gray-500 hover:text-gray-800'}"><span class="w-1.5 h-1.5 rounded-full bg-current opacity-50 mr-2"></span>${c.name}</button>`).join('')}
+                                    </div>
+                                </details>`;
+                    });
+                    nav.innerHTML = html;
+                },
+
+                generateListRow: (tool) => {
+                    if(!tool) return '';
+                    return `<li class="group flex items-center border-b border-gray-100 dark:border-gray-900 hover:bg-gray-50 dark:hover:bg-gray-800/50 py-2 cursor-pointer transition-colors px-1" onclick="App.tabs.open('${tool.id}')">
+                                <span class="w-48 truncate text-blue-600 dark:text-blue-400 group-hover:underline font-medium flex items-center gap-2"><i class="fa-solid fa-microchip text-xs opacity-50"></i> ${tool.name}</span>
+                                <span class="w-24 text-gray-500 text-xs lowercase bg-gray-100 dark:bg-gray-800 px-1 rounded w-fit">${tool.category}</span>
+                                <span class="w-20 text-xs ${tool.functional ? 'text-green-600 dark:text-green-400' : 'text-orange-400'}">${tool.functional ? '● Active' : '○ Dev'}</span>
+                            </li>`;
+                },
+
+                toast: (msg, type='success') => {
+                    const el = document.createElement('div');
+                    el.className = `${type === 'success' ? 'bg-green-100 text-green-800 border-green-200' : 'bg-red-100 text-red-800 border-red-200'} px-3 py-2 rounded shadow-sm border text-xs font-medium animate-fade-in`;
+                    el.innerText = msg;
+                    document.getElementById('toast-container').appendChild(el);
+                    setTimeout(() => el.remove(), 3000);
+                }
+            },
+
+            actions: {
+                filterCategory: (id) => {
+                    App.state.activeCategory = id;
+                    App.state.searchQuery = ''; 
+                    document.getElementById('global-search').value = '';
+                    App.tabs.goHome(); 
+                    App.ui.renderSidebar(); 
+                }
+            },
+
+            utils: {
+                processCategories: () => {
+                    const map = new Map();
+                    Object.values(App.tools).forEach(t => map.set(t.category, t.categoryName || t.category));
+                    
+                    const config = { "Dev & Web": ['dev', 'web', 'css', 'network', 'sys'], "Produtividade": ['pdf', 'text', 'time', 'security', 'color'], "Math": ['math', 'finance', 'converter'] };
+                    App.groupedCategories = { "Dev & Web": [], "Produtividade": [], "Math": [], "Outros": [] };
+
+                    map.forEach((name, id) => {
+                        let assigned = false;
+                        for (const [folder, ids] of Object.entries(config)) {
+                            if (ids.includes(id)) { App.groupedCategories[folder].push({id, name}); assigned = true; break; }
+                        }
+                        if (!assigned) App.groupedCategories["Outros"].push({id, name});
+                    });
+                },
+                downloadFile: (content, name, mime) => {
+                    const a = document.createElement('a');
+                    const url = URL.createObjectURL(new Blob([content], {type: mime}));
+                    a.href = url; a.download = name; a.click();
+                    URL.revokeObjectURL(url);
+                }
+            },
+            listeners: {
+                setupGlobal: () => {
+                    document.getElementById('global-search').addEventListener('input', (e) => {
+                        App.state.searchQuery = e.target.value;
+                        if(App.state.activeTabId !== 'home') App.tabs.goHome();
+                        App.ui.renderMainView(); 
+                    });
+                    document.getElementById('theme-toggle').addEventListener('click', App.ui.toggleTheme);
+                    document.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key === 'k') { e.preventDefault(); document.getElementById('global-search').focus(); } });
+                }
+            }
+        };
+
+        document.addEventListener('DOMContentLoaded', App.init);
+    </script>
+    
+    <script src="tools.js"></script>
+</body>
+</html>

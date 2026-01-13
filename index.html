@@ -2,7 +2,7 @@
 <html lang="pt-BR" class="dark">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>MegaHub Workstation Pro</title>
     
     <script src="https://cdn.tailwindcss.com"></script>
@@ -50,7 +50,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
     <style>
-        body { font-family: 'Inter', sans-serif; overflow: hidden; }
+        body { font-family: 'Inter', sans-serif; overflow: hidden; touch-action: manipulation; }
         
         /* Custom Scrollbar */
         ::-webkit-scrollbar { width: 6px; height: 6px; }
@@ -79,46 +79,63 @@
         /* View Management Classes */
         .view-section { display: none; height: 100%; }
         .view-section.active-view { display: block; }
+
+        /* Responsive Table Fixes */
+        .responsive-table-container {
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+        .responsive-table-content {
+            min-width: 600px; /* Ensure table keeps structure on mobile */
+        }
     </style>
 </head>
 <body class="bg-white dark:bg-[#0f172a] text-slate-800 dark:text-slate-200 h-screen text-sm leading-relaxed font-sans transition-colors duration-200">
 
     <div id="app" class="flex flex-col md:flex-row h-screen overflow-hidden">
         
-        <aside class="w-full md:w-56 border-r border-gray-200 dark:border-gray-800 flex flex-col p-4 bg-gray-50 dark:bg-[#111827] h-full flex-shrink-0 z-20">
-            <div class="flex-none mb-4">
-                <h1 class="text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1">Index of /MegaHub</h1>
-                <div class="text-[10px] text-gray-400">Time: <span id="clock">--:--</span></div>
-            </div>
-
-            <div class="flex-1 flex flex-col overflow-y-auto min-h-0 pr-1">
-                <span class="block font-semibold mb-3 text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400 border-b border-gray-200 dark:border-gray-700 pb-1 shrink-0">Explorer</span>
-                <nav id="category-list" class="space-y-1"></nav>
-            </div>
-
-            <div class="flex-none mt-auto pt-4 border-t border-gray-200 dark:border-gray-800">
-                <button id="theme-toggle" class="text-xs hover:bg-gray-200 dark:hover:bg-gray-800 py-2 px-2 rounded w-full text-left flex items-center gap-2 transition-colors">
-                    <i class="fa-solid fa-circle-half-stroke"></i> Toggle Theme
+        <aside class="w-full md:w-56 border-b md:border-b-0 md:border-r border-gray-200 dark:border-gray-800 flex flex-col bg-gray-50 dark:bg-[#111827] flex-shrink-0 z-30 transition-all duration-300 md:h-full h-auto">
+            
+            <div class="flex-none p-4 flex justify-between items-center md:block">
+                <div>
+                    <h1 class="text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1">Index of /MegaHub</h1>
+                    <div class="text-[10px] text-gray-400">Time: <span id="clock">--:--</span></div>
+                </div>
+                <button id="mobile-menu-btn" class="md:hidden text-gray-500 hover:text-blue-500 focus:outline-none p-2 rounded">
+                    <i class="fa-solid fa-bars text-lg"></i>
                 </button>
+            </div>
+
+            <div id="sidebar-content" class="hidden md:flex flex-col flex-1 overflow-y-auto min-h-0 px-4 pb-4 md:pt-0 border-t md:border-t-0 border-gray-200 dark:border-gray-800 md:border-none bg-gray-50 dark:bg-[#111827]">
+                
+                <span class="block font-semibold mb-3 text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400 border-b border-gray-200 dark:border-gray-700 pb-1 shrink-0 mt-2 md:mt-0">Explorer</span>
+                
+                <nav id="category-list" class="space-y-1 flex-1"></nav>
+
+                <div class="flex-none mt-4 pt-4 border-t border-gray-200 dark:border-gray-800">
+                    <button id="theme-toggle" class="text-xs hover:bg-gray-200 dark:hover:bg-gray-800 py-2 px-2 rounded w-full text-left flex items-center gap-2 transition-colors">
+                        <i class="fa-solid fa-circle-half-stroke"></i> Toggle Theme
+                    </button>
+                </div>
             </div>
         </aside>
 
         <main class="flex-1 flex flex-col h-full relative min-w-0 overflow-hidden bg-white dark:bg-[#0f172a]">
             
             <header class="flex-none h-12 border-b border-gray-200 dark:border-gray-800 flex items-center px-4 gap-3 bg-white dark:bg-[#0f172a] z-10">
-                <span class="text-gray-400 font-mono text-xs hidden md:inline">root@hub:~#</span>
-                <input type="text" id="global-search" placeholder="Search functionality (Ctrl+K)..." 
-                       class="bg-transparent border-none outline-none flex-1 focus:ring-0 text-sm text-slate-800 dark:text-slate-200 placeholder-gray-400">
-                <div class="text-xs text-gray-400" id="ram-usage">RAM: --</div>
+                <span class="text-gray-400 font-mono text-xs hidden lg:inline">root@hub:~#</span>
+                <input type="text" id="global-search" placeholder="Search functionality..." 
+                       class="bg-transparent border-none outline-none flex-1 focus:ring-0 text-sm text-slate-800 dark:text-slate-200 placeholder-gray-400 min-w-0">
+                <div class="text-xs text-gray-400 whitespace-nowrap hidden sm:block" id="ram-usage">RAM: --</div>
             </header>
 
-            <div id="tab-bar-container" class="flex-none bg-gray-100 dark:bg-[#0b1120] border-b border-gray-200 dark:border-gray-800 flex items-end px-2 pt-2 gap-1 overflow-x-auto">
-                </div>
+            <div id="tab-bar-container" class="flex-none bg-gray-100 dark:bg-[#0b1120] border-b border-gray-200 dark:border-gray-800 flex items-end px-2 pt-2 gap-1 overflow-x-auto no-scrollbar">
+            </div>
 
             <div id="content-area" class="flex-1 overflow-y-auto p-0 scroll-smooth bg-white dark:bg-[#0f172a] relative">
-                </div>
+            </div>
 
-            <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none text-xs"></div>
+            <div id="toast-container" class="fixed top-14 right-4 md:top-4 md:right-4 z-50 flex flex-col gap-2 pointer-events-none text-xs w-auto max-w-[90%]"></div>
         </main>
     </div>
 
@@ -136,7 +153,7 @@
                 activeTabId: 'home', 
                 activeCategory: 'all', 
                 searchQuery: '',
-                inputCache: {} // Salva textos para F5
+                inputCache: {}
             },
             tools: {}, categories: [], groupedCategories: {}, 
             
@@ -152,10 +169,20 @@
                 
                 App.ui.renderSidebar();
                 App.tabs.renderBar();
-                App.ui.renderMainView(); // Initialize Views
+                App.ui.renderMainView(); 
                 
                 App.listeners.setupGlobal();
                 App.ui.loadTheme();
+
+                // Mobile Menu Logic
+                const menuBtn = document.getElementById('mobile-menu-btn');
+                const sidebarContent = document.getElementById('sidebar-content');
+                if(menuBtn) {
+                    menuBtn.addEventListener('click', () => {
+                        sidebarContent.classList.toggle('hidden');
+                        sidebarContent.classList.toggle('flex');
+                    });
+                }
             },
 
             register: (id, config) => { App.tools[id] = config; },
@@ -168,14 +195,18 @@
                     const tool = App.tools[toolId];
                     if (!tool) return App.ui.toast("Tool missing", "error");
 
-                    // 1. Check duplicates
+                    // Close mobile menu on selection
+                    if(window.innerWidth < 768) {
+                        document.getElementById('sidebar-content').classList.add('hidden');
+                        document.getElementById('sidebar-content').classList.remove('flex');
+                    }
+
                     const existing = App.state.tabs.find(t => t.toolId === toolId);
                     if (existing) {
                         App.tabs.activate(existing.id);
                         return;
                     }
 
-                    // 2. Limit check
                     if (App.state.tabs.length >= App.tabs.limit) {
                         if (confirm(`Maximum windows reached. Close oldest?`)) {
                             App.tabs.close(App.state.tabs[0].id);
@@ -184,7 +215,6 @@
                         }
                     }
 
-                    // 3. Create Tab
                     const newTab = { id: 'tab_' + toolId, toolId: toolId, title: tool.name };
                     App.state.tabs.push(newTab);
                     App.tabs.activate(newTab.id);
@@ -193,19 +223,16 @@
                 close: (tabId, event) => {
                     if(event) event.stopPropagation();
 
-                    // 1. Remove DOM Element (Free memory)
                     const viewEl = document.getElementById(`view-${tabId}`);
                     if(viewEl) viewEl.remove();
 
-                    // 2. Update State
                     const index = App.state.tabs.findIndex(t => t.id === tabId);
                     if (index === -1) return;
                     
                     const wasActive = App.state.activeTabId === tabId;
                     App.state.tabs.splice(index, 1);
-                    delete App.state.inputCache[tabId]; // Clean cache
+                    delete App.state.inputCache[tabId]; 
 
-                    // 3. Switch Tab if needed
                     if (wasActive) {
                         const newIndex = index > 0 ? index - 1 : 0;
                         App.state.activeTabId = App.state.tabs.length > 0 ? App.state.tabs[newIndex].id : 'home';
@@ -225,6 +252,11 @@
 
                 goHome: () => {
                     App.state.activeTabId = 'home';
+                    // Close mobile menu
+                    if(window.innerWidth < 768) {
+                        document.getElementById('sidebar-content').classList.add('hidden');
+                        document.getElementById('sidebar-content').classList.remove('flex');
+                    }
                     App.tabs.saveState();
                     App.tabs.renderBar();
                     App.ui.renderMainView();
@@ -253,17 +285,17 @@
                     const container = document.getElementById('tab-bar-container');
                     const isHome = App.state.activeTabId === 'home';
                     
-                    let html = `<div onclick="App.tabs.goHome()" class="tab-item cursor-pointer px-4 py-2 text-xs font-bold rounded-t-md border-t border-l border-r border-transparent flex items-center gap-2 transition-colors mb-[-1px] z-10 ${isHome ? 'active border-gray-200 dark:border-gray-700' : 'text-gray-500 hover:bg-gray-200 dark:hover:bg-gray-800'}"><i class="fa-solid fa-house"></i> HOME</div>`;
+                    let html = `<div onclick="App.tabs.goHome()" class="tab-item cursor-pointer px-4 py-2 text-xs font-bold rounded-t-md border-t border-l border-r border-transparent flex items-center gap-2 transition-colors mb-[-1px] z-10 shrink-0 ${isHome ? 'active border-gray-200 dark:border-gray-700' : 'text-gray-500 hover:bg-gray-200 dark:hover:bg-gray-800'}"><i class="fa-solid fa-house"></i> HOME</div>`;
 
                     App.state.tabs.forEach(tab => {
                         const isActive = App.state.activeTabId === tab.id;
-                        html += `<div onclick="App.tabs.activate('${tab.id}')" class="tab-item group cursor-pointer pl-3 pr-2 py-2 text-xs font-medium rounded-t-md border-t border-l border-r border-transparent flex items-center gap-2 transition-colors mb-[-1px] max-w-[150px] z-10 ${isActive ? 'active border-gray-200 dark:border-gray-700' : 'text-gray-500 hover:bg-gray-200 dark:hover:bg-gray-800'}">
-                                    <span class="truncate flex-1">${tab.title}</span>
-                                    <span onclick="App.tabs.close('${tab.id}', event)" class="tab-close w-4 h-4 flex items-center justify-center rounded-full opacity-0 group-hover:opacity-100 transition-opacity text-gray-400"><i class="fa-solid fa-xmark text-[10px]"></i></span>
-                                 </div>`;
+                        html += `<div onclick="App.tabs.activate('${tab.id}')" class="tab-item group cursor-pointer pl-3 pr-2 py-2 text-xs font-medium rounded-t-md border-t border-l border-r border-transparent flex items-center gap-2 transition-colors mb-[-1px] max-w-[150px] z-10 shrink-0 ${isActive ? 'active border-gray-200 dark:border-gray-700' : 'text-gray-500 hover:bg-gray-200 dark:hover:bg-gray-800'}">
+                                            <span class="truncate flex-1">${tab.title}</span>
+                                            <span onclick="App.tabs.close('${tab.id}', event)" class="tab-close w-4 h-4 flex items-center justify-center rounded-full opacity-100 md:opacity-0 group-hover:opacity-100 transition-opacity text-gray-400"><i class="fa-solid fa-xmark text-[10px]"></i></span>
+                                         </div>`;
                     });
 
-                    if(App.state.tabs.length > 0) html += `<div class="ml-auto text-[10px] text-gray-400 self-center px-2 font-mono hidden md:block">${App.state.tabs.length}/${App.tabs.limit} active</div>`;
+                    if(App.state.tabs.length > 0) html += `<div class="ml-auto text-[10px] text-gray-400 self-center px-2 font-mono hidden md:block shrink-0">${App.state.tabs.length}/${App.tabs.limit}</div>`;
                     container.innerHTML = html;
                 }
             },
@@ -276,56 +308,47 @@
                 },
                 loadTheme: () => { if (localStorage.getItem('theme') === 'light') document.documentElement.classList.remove('dark'); },
 
-                // --- CORE RENDER LOGIC (PRESERVES DOM) ---
                 renderMainView: () => {
                     const container = document.getElementById('content-area');
                     
-                    // 1. Hide ALL views first
                     Array.from(container.children).forEach(el => {
                         el.classList.remove('active-view');
-                        el.style.display = 'none'; // Ensure hidden
+                        el.style.display = 'none'; 
                     });
 
-                    // 2. Identify Target ID
                     let targetId = App.state.activeTabId === 'home' ? 'view-home' : `view-${App.state.activeTabId}`;
-                    
-                    // 3. Check if exists
                     let targetEl = document.getElementById(targetId);
 
-                    // 4. If NOT exists, create it
                     if (!targetEl) {
                         targetEl = document.createElement('div');
                         targetEl.id = targetId;
                         targetEl.className = 'view-section animate-slide-in h-full'; 
                         
                         if (App.state.activeTabId === 'home') {
-                            // Render Dashboard
                             App.ui.renderDashboardContent(targetEl);
                         } else {
-                            // Render Tool
                             const tab = App.state.tabs.find(t => t.id === App.state.activeTabId);
-                            if(!tab) { App.tabs.goHome(); return; } // Fallback
+                            if(!tab) { App.tabs.goHome(); return; } 
                             const tool = App.tools[tab.toolId];
                             
                             targetEl.innerHTML = `
-                                <div class="max-w-5xl mx-auto p-6 pb-20">
+                                <div class="max-w-5xl mx-auto p-4 md:p-6 pb-20">
                                     <div class="mb-6 pb-4 border-b border-gray-200 dark:border-gray-800 flex justify-between items-start">
                                         <div>
-                                            <h1 class="text-2xl font-bold text-slate-800 dark:text-slate-100">${tool.name}</h1>
-                                            <span class="text-xs text-gray-500 font-mono">${tool.id}.exe</span>
+                                            <h1 class="text-lg md:text-2xl font-bold text-slate-800 dark:text-slate-100">${tool.name}</h1>
+                                            <span class="text-xs text-gray-500 font-mono hidden sm:inline">${tool.id}.exe</span>
                                         </div>
                                         <button onclick="App.tabs.close('${tab.id}')" class="text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 px-3 py-1 rounded text-xs border border-transparent hover:border-red-200">
-                                            <i class="fa-solid fa-power-off"></i> Close
+                                            <i class="fa-solid fa-power-off"></i> <span class="hidden sm:inline">Close</span>
                                         </button>
                                     </div>
-                                    <div class="p-6 rounded-lg border border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-[#151f32] shadow-sm min-h-[300px]">
+                                    <div class="p-4 md:p-6 rounded-lg border border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-[#151f32] shadow-sm min-h-[300px] overflow-x-hidden">
                                         ${tool.render()}
                                     </div>
                                 </div>`;
                             
                             if(tool.init) setTimeout(tool.init, 50);
 
-                            // Restore Text Inputs from Cache
                             if(App.state.inputCache[tab.id]) {
                                 setTimeout(() => {
                                     const cached = App.state.inputCache[tab.id];
@@ -335,7 +358,6 @@
                                 }, 100);
                             }
 
-                            // Auto-Save Listeners
                             targetEl.addEventListener('input', (e) => {
                                 if(e.target.id && e.target.type !== 'file') {
                                     if(!App.state.inputCache[tab.id]) App.state.inputCache[tab.id] = {};
@@ -347,23 +369,19 @@
                         container.appendChild(targetEl);
                     }
 
-                    // 5. Special Case: Update Dashboard if search changed
                     if(App.state.activeTabId === 'home' && (App.state.searchQuery || App.state.activeCategory)) {
                         App.ui.renderDashboardContent(targetEl);
                     }
 
-                    // 6. SHOW Target
                     targetEl.style.display = 'block';
-                    // Trigger reflow for animation
                     targetEl.classList.remove('animate-slide-in');
                     void targetEl.offsetWidth; 
                     targetEl.classList.add('animate-slide-in');
                 },
 
                 renderDashboardContent: (container) => {
-                    // Logic to fill dashboard innerHTML (Same as before)
                     const isSearch = !!App.state.searchQuery;
-                    let html = `<div class="p-6">`; 
+                    let html = `<div class="p-4 md:p-6">`; 
 
                     if (!isSearch && App.state.activeCategory === 'all') {
                         html += `<div class="mb-8">
@@ -389,19 +407,24 @@
                                (App.state.activeCategory === 'all' || tool.category === App.state.activeCategory);
                     }).sort((a, b) => a.name.localeCompare(b.name));
 
-                    html += `<div class="font-semibold text-gray-500 text-xs uppercase tracking-wider flex justify-between mb-2 pb-2 border-b border-gray-200 dark:border-gray-800 sticky top-0 bg-white dark:bg-[#0f172a] z-0 px-1">
-                                <span class="w-48">Name</span><span class="w-24">Type</span><span class="w-20">Status</span><span class="flex-1 text-right">Info</span>
-                             </div>
-                             <ul class="text-sm pb-10">
-                                ${filteredTools.length ? filteredTools.map(tool => App.ui.generateListRow(tool)).join('') : '<li class="py-4 text-gray-500 italic text-center">Empty.</li>'}
-                             </ul></div>`;
+                    // Responsive Table Logic: Container with overflow-x-auto
+                    html += `<div class="responsive-table-container">
+                                <div class="responsive-table-content">
+                                    <div class="font-semibold text-gray-500 text-xs uppercase tracking-wider flex justify-between mb-2 pb-2 border-b border-gray-200 dark:border-gray-800 sticky top-0 bg-white dark:bg-[#0f172a] z-0 px-1">
+                                        <span class="w-48">Name</span><span class="w-24">Type</span><span class="w-20">Status</span><span class="flex-1 text-right">Info</span>
+                                    </div>
+                                    <ul class="text-sm pb-10">
+                                        ${filteredTools.length ? filteredTools.map(tool => App.ui.generateListRow(tool)).join('') : '<li class="py-4 text-gray-500 italic text-center">Empty.</li>'}
+                                    </ul>
+                                </div>
+                             </div></div>`;
                     
                     container.innerHTML = html;
                 },
 
                 renderSidebar: () => {
                     const nav = document.getElementById('category-list');
-                    let html = `<button onclick="App.actions.filterCategory('all')" class="w-full text-left px-3 py-2 rounded-r-md truncate whitespace-nowrap transition-all mb-4 ${App.state.activeCategory === 'all' ? 'bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 font-semibold border-l-2 border-blue-500' : 'text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800'}"><span class="mr-2 opacity-80">📁</span>Parent Directory</button>`;
+                    let html = `<button onclick="App.actions.filterCategory('all')" class="w-full text-left px-3 py-2 rounded-md truncate whitespace-nowrap transition-all mb-4 ${App.state.activeCategory === 'all' ? 'bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 font-semibold border-l-2 border-blue-500' : 'text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800'}"><span class="mr-2 opacity-80">📁</span>Parent Directory</button>`;
 
                     const folders = { "Dev & Web": ['dev', 'web', 'css', 'network', 'sys'], "Produtividade": ['pdf', 'text', 'time', 'security', 'color'], "Math": ['math', 'finance', 'converter'] };
                     const foldersOrder = ["Dev & Web", "Produtividade", "Math", "Outros"];
